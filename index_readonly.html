@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>X 临床病例集</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #ffffff;
+            color: #1a237e;
+            line-height: 1.6;
+            font-size: 16px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a237e 0%, #263238 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            margin-bottom: 0;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .container {
+            max-width: 100%;
+            padding: 20px;
+        }
+
+        .search-section {
+            margin-bottom: 20px;
+        }
+
+        .search-wrapper {
+            position: relative;
+            margin-bottom: 12px;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 16px 48px 16px 20px;
+            border: 2px solid #e8eaf6;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s;
+            background: #ffffff;
+            color: #1a237e;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #1a237e;
+            background: #ffffff;
+        }
+
+        .search-box::placeholder {
+            color: #9e9e9e;
+        }
+
+        .clear-search-btn {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #f5f5f5;
+            border: none;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            font-size: 18px;
+            cursor: pointer;
+            color: #666;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .clear-search-btn:hover {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .filter-section {
+            margin-bottom: 16px;
+        }
+
+        .filter-label {
+            font-size: 14px;
+            color: #1a237e;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .department-filter {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .filter-chip {
+            padding: 8px 16px;
+            background: #ffffff;
+            border: 1px solid #e8eaf6;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+            color: #1a237e;
+        }
+
+        .filter-chip.active {
+            background: linear-gradient(135deg, #1a237e 0%, #263238 100%);
+            color: white;
+            border-color: #1a237e;
+        }
+
+        .filter-chip:active {
+            transform: scale(0.95);
+        }
+
+        .results-info {
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            font-size: 14px;
+            color: #1a237e;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .case-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .case-card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 18px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid #e8eaf6;
+        }
+
+        .case-card:active {
+            transform: scale(0.98);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        }
+
+        .case-card h3 {
+            font-size: 17px;
+            color: #1a237e;
+            margin-bottom: 14px;
+            line-height: 1.4;
+            font-weight: 600;
+        }
+
+        .case-card .meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .case-card .tag {
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .tag-department {
+            background: #ffffff;
+            color: #1a237e;
+            border: 1px solid #1a237e;
+        }
+
+        .tag-pathogen {
+            background: #ffffff;
+            color: #263238;
+            border: 1px solid #263238;
+        }
+
+        .doctor-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 14px;
+            font-size: 14px;
+            color: #666;
+            flex-wrap: wrap;
+        }
+
+        .doctor-info .doctor-name {
+            font-weight: 600;
+            color: #1a237e;
+        }
+
+        .doctor-info .doctor-hospital {
+            color: #666;
+        }
+
+        .doctor-info .separator {
+            color: #999;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.4;
+        }
+
+        .empty-state h3 {
+            font-size: 18px;
+            margin-bottom: 8px;
+            color: #1a237e;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+            color: #999;
+        }
+
+        .case-detail {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #ffffff;
+            z-index: 1000;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .case-detail.active {
+            display: block;
+        }
+
+        .detail-header {
+            background: linear-gradient(135deg, #1a237e 0%, #263238 100%);
+            color: white;
+            padding: 20px 20px 20px 80px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .detail-header h2 {
+            font-size: 20px;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+
+        .detail-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .detail-meta .tag {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            background: #ffffff;
+            color: #1a237e;
+            border: 1px solid #1a237e;
+        }
+
+        .detail-content {
+            padding: 20px;
+        }
+
+        .content-block {
+            margin-bottom: 24px;
+        }
+
+        .content-block p {
+            font-size: 16px;
+            color: #1a237e;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            margin: 0;
+        }
+
+        .content-block .image-container {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #f8f9fa;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin: 16px 0;
+            border: 1px solid #e8eaf6;
+        }
+
+        .content-block .image-container img {
+            width: 100%;
+            max-width: 100%;
+            height: auto;
+            max-height: 350px;
+            object-fit: contain;
+            display: block;
+            background: #f8f9fa;
+        }
+
+        .detail-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            overflow-x: auto;
+        }
+
+        .detail-table th,
+        .detail-table td {
+            border: 1px solid #e8eaf6;
+            padding: 10px;
+            text-align: left;
+            color: #1a237e;
+        }
+
+        .detail-table th {
+            background: rgba(13, 71, 161, 0.08);
+            font-weight: 600;
+        }
+
+        .back-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            width: auto;
+            height: auto;
+            background: transparent;
+            color: #ffffff;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            z-index: 1001;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .back-btn:active {
+            transform: scale(0.95);
+        }
+
+        .detail-images .image-container img.fullscreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            z-index: 2000;
+            background: rgba(0,0,0,0.95);
+            border-radius: 0;
+            height: auto;
+        }
+
+        @media (min-width: 768px) {
+            .container {
+                max-width: 768px;
+                margin: 0 auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>X 临床病例集</h1>
+    </div>
+
+    <div class="container">
+        <div class="search-section">
+            <div class="search-wrapper">
+                <input type="text" class="search-box" id="searchInput" placeholder="搜索病例标题、内容、科室或病原菌">
+                <button class="clear-search-btn" id="clearSearchBtn" onclick="clearSearch()">✕</button>
+            </div>
+            
+            <div class="filter-section" id="filterSection" style="display: none;">
+                <div class="filter-label">🏥 科室筛选</div>
+                <div class="department-filter" id="departmentFilter"></div>
+            </div>
+        </div>
+
+        <div class="results-info" id="resultsInfo">
+            共找到 <span id="totalCount">0</span> 个病例
+        </div>
+
+        <div class="case-list" id="caseList">
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                <h3>暂无病例数据</h3>
+                <p>请联系管理员添加病例资料</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="case-detail" id="caseDetail">
+        <div class="detail-header">
+            <h2 id="detailTitle">病例详情</h2>
+            <div class="detail-meta" id="detailMeta"></div>
+        </div>
+        <div class="detail-content" id="detailContent"></div>
+        <button class="back-btn" onclick="closeDetail()">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 18l-6-6 6-6"/>
+            </svg>
+        </button>
+    </div>
+
+    <script>
+        let db;
+        let cases = [];
+        let filteredCases = [];
+        let currentCaseId = null;
+
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open('CRABCasesDB', 1);
+                
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => {
+                    db = request.result;
+                    resolve();
+                };
+                
+                request.onupgradeneeded = (event) => {
+                    db = event.target.result;
+                    if (!db.objectStoreNames.contains('cases')) {
+                        db.createObjectStore('cases', { keyPath: 'id' });
+                    }
+                };
+            });
+        }
+
+        function loadCasesFromDB() {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction(['cases'], 'readonly');
+                const store = transaction.objectStore('cases');
+                const request = store.getAll();
+                
+                request.onsuccess = () => {
+                    const data = request.result;
+                    if (data && data.length > 0) {
+                        cases = data.map(caseItem => {
+                            let title = caseItem.title || '';
+                            title = title.replace(/^(病例作者：|原标题：|备选标题：)/, '').trim();
+                            return {
+                                ...caseItem,
+                                title: title
+                            };
+                        });
+                        filteredCases = [...cases];
+                        renderCases();
+                        renderDepartmentFilter();
+                    } else {
+                        cases = [];
+                        filteredCases = [];
+                        renderCases();
+                    }
+                    resolve();
+                };
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        function renderCases() {
+            const container = document.getElementById('caseList');
+            const resultsInfo = document.getElementById('resultsInfo');
+            const totalCount = document.getElementById('totalCount');
+            
+            if (filteredCases.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <h3>暂无病例数据</h3>
+                        <p>请联系管理员添加病例资料</p>
+                    </div>
+                `;
+                resultsInfo.style.display = 'none';
+                return;
+            }
+
+            resultsInfo.style.display = 'block';
+            totalCount.textContent = filteredCases.length;
+
+            container.innerHTML = filteredCases.map(c => `
+                <div class="case-card" onclick="showCase(${c.id})">
+                    <h3>${c.title}</h3>
+                    <div class="meta">
+                        ${c.department ? `<span class="tag tag-department">${c.department}</span>` : ''}
+                        ${c.pathogen ? `<span class="tag tag-pathogen">${c.pathogen}</span>` : ''}
+                    </div>
+                    <div class="doctor-info">
+                        <span class="doctor-name">${c.doctor_name}</span>
+                        ${c.doctor_title ? `<span class="separator">|</span><span>${c.doctor_title}</span>` : ''}
+                        <span class="separator">|</span>
+                        <span class="doctor-hospital">${c.hospital}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderDepartmentFilter() {
+            const departments = [...new Set(cases.map(c => c.department).filter(d => d))];
+            const filterSection = document.getElementById('filterSection');
+            const departmentFilter = document.getElementById('departmentFilter');
+            
+            if (departments.length === 0) {
+                filterSection.style.display = 'none';
+                return;
+            }
+
+            filterSection.style.display = 'block';
+            departmentFilter.innerHTML = `
+                <div class="filter-chip" data-department="" onclick="filterByDepartment('')">全部</div>
+                ${departments.map(dept => `
+                    <div class="filter-chip" data-department="${dept}" onclick="filterByDepartment('${dept}')">${dept}</div>
+                `).join('')}
+            `;
+        }
+
+        function filterByDepartment(department) {
+            document.querySelectorAll('.filter-chip').forEach(chip => {
+                chip.classList.remove('active');
+                if (chip.dataset.department === department) {
+                    chip.classList.add('active');
+                }
+            });
+
+            if (department === '') {
+                filteredCases = [...cases];
+            } else {
+                filteredCases = cases.filter(c => c.department === department);
+            }
+
+            renderCases();
+            document.getElementById('totalCount').textContent = filteredCases.length;
+        }
+
+        function searchCases() {
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
+            const clearBtn = document.getElementById('clearSearchBtn');
+            
+            if (query === '') {
+                filteredCases = [...cases];
+                clearBtn.style.display = 'none';
+            } else {
+                filteredCases = cases.filter(c => {
+                    const searchFields = [
+                        c.title,
+                        c.department,
+                        c.pathogen,
+                        c.doctor_name,
+                        c.hospital,
+                        c.content ? c.content.map(block => block.content).join(' ') : ''
+                    ].join(' ').toLowerCase();
+                    
+                    return searchFields.includes(query);
+                });
+                clearBtn.style.display = 'flex';
+            }
+
+            renderCases();
+            document.getElementById('totalCount').textContent = filteredCases.length;
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            filteredCases = [...cases];
+            document.getElementById('clearSearchBtn').style.display = 'none';
+            renderCases();
+            document.getElementById('totalCount').textContent = cases.length;
+        }
+
+        function showCase(id) {
+            const caseData = cases.find(c => c.id === id);
+            if (!caseData) return;
+
+            currentCaseId = id;
+
+            document.getElementById('detailTitle').textContent = caseData.title;
+            
+            let metaHtml = '';
+            if (caseData.department) {
+                metaHtml += `<span class="tag tag-department">${caseData.department}</span>`;
+            }
+            if (caseData.pathogen) {
+                metaHtml += `<span class="tag tag-pathogen">${caseData.pathogen}</span>`;
+            }
+            document.getElementById('detailMeta').innerHTML = metaHtml;
+
+            let contentHtml = '';
+
+            if (Array.isArray(caseData.content)) {
+                for (const block of caseData.content) {
+                    if (block.type === 'text') {
+                        let textContent = block.content;
+                        
+                        if (caseData.images && caseData.images.length > 0) {
+                            textContent = textContent.replace(/图\s*(\d+)/g, (match, num) => {
+                                const idx = parseInt(num) - 1;
+                                if (idx >= 0 && idx < caseData.images.length) {
+                                    return `
+                                        <div class="content-block">
+                                            <div class="image-container" onclick="toggleFullscreen(this.querySelector('img'))">
+                                                <img src="${caseData.images[idx]}" alt="图${num}" loading="lazy">
+                                            </div>
+                                        </div>
+                                    `;
+                                }
+                                return match;
+                            });
+                        }
+                        
+                        contentHtml += `
+                            <div class="content-block">
+                                <p>${textContent}</p>
+                            </div>
+                        `;
+                    } else if (block.type === 'image') {
+                        contentHtml += `
+                            <div class="content-block">
+                                <div class="image-container" onclick="toggleFullscreen(this.querySelector('img'))">
+                                    <img src="${block.content}" alt="图片" loading="lazy">
+                                </div>
+                            </div>
+                        `;
+                    } else if (block.type === 'table') {
+                        contentHtml += `
+                            <div class="content-block">
+                                ${block.content}
+                            </div>
+                        `;
+                    }
+                }
+            } else {
+                contentHtml += `
+                    <div class="content-block">
+                        <p>${caseData.content}</p>
+                    </div>
+                `;
+            }
+
+            document.getElementById('detailContent').innerHTML = contentHtml;
+            document.getElementById('caseDetail').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDetail() {
+            document.getElementById('caseDetail').classList.remove('active');
+            document.body.style.overflow = 'auto';
+            currentCaseId = null;
+        }
+
+        function toggleFullscreen(img) {
+            if (img.classList.contains('fullscreen')) {
+                img.classList.remove('fullscreen');
+            } else {
+                img.classList.add('fullscreen');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                await initDB();
+                await loadCasesFromDB();
+
+                const searchInput = document.getElementById('searchInput');
+                searchInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        searchCases();
+                    }
+                });
+                searchInput.addEventListener('input', () => {
+                    updateClearSearchButton();
+                });
+            } catch (error) {
+                console.error('初始化失败:', error);
+                alert('初始化数据库失败：' + error.message);
+            }
+        });
+
+        function updateClearSearchButton() {
+            const searchInput = document.getElementById('searchInput');
+            const clearBtn = document.getElementById('clearSearchBtn');
+            clearBtn.style.display = searchInput.value ? 'flex' : 'none';
+        }
+    </script>
+</body>
+</html>

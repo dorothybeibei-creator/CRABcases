@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测试数据库</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .case-card {
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+        }
+        .case-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #1a237e;
+        }
+        .case-info {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        button {
+            padding: 10px 20px;
+            background: #1a237e;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #263238;
+        }
+        .error {
+            color: red;
+            font-weight: bold;
+        }
+        .success {
+            color: green;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>数据库测试页面</h1>
+    <button onclick="loadData()">加载数据</button>
+    <button onclick="clearData()">清除数据</button>
+    <button onclick="showFirstCase()">显示第一个病例</button>
+    <div id="result"></div>
+
+    <script>
+        let db;
+        let cases = [];
+
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open('CRABCasesDB', 1);
+                
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => {
+                    db = request.result;
+                    resolve();
+                };
+                
+                request.onupgradeneeded = (event) => {
+                    db = event.target.result;
+                    if (!db.objectStoreNames.contains('cases')) {
+                        db.createObjectStore('cases', { keyPath: 'id' });
+                    }
+                };
+            });
+        }
+
+        function loadData() {
+            const transaction = db.transaction(['cases'], 'readonly');
+            const store = transaction.objectStore('cases');
+            const request = store.getAll();
+            
+            request.onsuccess = () => {
+                const data = request.result;
+                cases = data;
+                displayResult();
+            };
+            request.onerror = () => {
+                document.getElementById('result').innerHTML = '<p class="error">加载数据失败: ' + request.error + '</p>';
+            };
+        }
+
+        function clearData() {
+            if (!confirm('确定要清除所有数据吗？')) {
+                return;
+            }
+            
+            const transaction = db.transaction(['cases'], 'readwrite');
+            const store = transaction.objectStore('cases');
+            const request = store.clear();
+            
+            request.onsuccess = () => {
+                cases = [];
+                document.getElementById('result').innerHTML = '<p class="success">数据已清除</p>';
+            };
+            request.onerror = () => {
+                document.getElementById('result').innerHTML = '<p class="error">清除数据失败: ' + request.error + '</p>';
+            };
+        }
+
+        function showFirstCase() {
+            if (cases.length === 0) {
+                document.getElementById('result').innerHTML = '<p class="error">没有数据</p>';
+                return;
+            }
+            
+            const firstCase = cases[0];
+            let html = '<h2>第一个病例详情</h2>';
+            html += '<div class="case-card">';
+            html += '<div class="case-title">标题: ' + firstCase.title + '</div>';
+            html += '<div class="case-info">科室: ' + (firstCase.department || '无') + '</div>';
+            html += '<div class="case-info">病原菌: ' + (firstCase.pathogen || '无') + '</div>';
+            html += '<div class="case-info">医生: ' + (firstCase.doctor_name || '无') + '</div>';
+            html += '<div class="case-info">医院: ' + (firstCase.hospital || '无') + '</div>';
+            html += '<div class="case-info">图片数量: ' + (firstCase.images ? firstCase.images.length : 0) + '</div>';
+            html += '<div class="case-info">内容块数量: ' + (firstCase.content ? firstCase.content.length : 0) + '</div>';
+            
+            if (firstCase.content && firstCase.content.length > 0) {
+                html += '<h3>前3个内容块:</h3>';
+                for (let i = 0; i < Math.min(3, firstCase.content.length); i++) {
+                    const block = firstCase.content[i];
+                    html += '<div class="case-info">类型: ' + block.type;
+                    if (block.type === 'text') {
+                        html += ', 内容: ' + block.content.substring(0, 100) + '...';
+                    } else if (block.type === 'image') {
+                        html += ', 图片数据长度: ' + block.content.length;
+                    }
+                    html += '</div>';
+                }
+            }
+            
+            html += '</div>';
+            document.getElementById('result').innerHTML = html;
+        }
+
+        function displayResult() {
+            let html = '<h2>数据库统计</h2>';
+            html += '<div class="case-card">';
+            html += '<div class="case-title">病例数量: ' + cases.length + '</div>';
+            
+            let totalImages = 0;
+            let totalContentBlocks = 0;
+            cases.forEach(c => {
+                totalImages += c.images ? c.images.length : 0;
+                totalContentBlocks += c.content ? c.content.length : 0;
+            });
+            
+            html += '<div class="case-info">总图片数: ' + totalImages + '</div>';
+            html += '<div class="case-info">总内容块数: ' + totalContentBlocks + '</div>';
+            html += '</div>';
+            
+            html += '<h2>前5个病例标题</h2>';
+            for (let i = 0; i < Math.min(5, cases.length); i++) {
+                html += '<div class="case-card">';
+                html += '<div class="case-title">' + (i + 1) + '. ' + cases[i].title + '</div>';
+                html += '<div class="case-info">科室: ' + (cases[i].department || '无') + '</div>';
+                html += '<div class="case-info">图片: ' + (cases[i].images ? cases[i].images.length : 0) + ' 张</div>';
+                html += '</div>';
+            }
+            
+            document.getElementById('result').innerHTML = html;
+        }
+
+        initDB().then(() => {
+            console.log('数据库已初始化');
+        });
+    </script>
+</body>
+</html>

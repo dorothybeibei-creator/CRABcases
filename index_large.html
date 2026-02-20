@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>病例搜索系统 - 大文件版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 15px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 15px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .storage-info {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            padding: 12px 15px;
+            margin-top: 15px;
+            font-size: 13px;
+            color: #856404;
+        }
+
+        .search-section {
+            background: white;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 15px;
+            transition: border-color 0.3s;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .filter-group {
+            flex: 1;
+            min-width: 140px;
+        }
+
+        .filter-group label {
+            display: block;
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .filter-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .results-info {
+            padding: 10px 15px;
+            margin-top: 15px;
+            background: white;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .case-list {
+            margin-top: 15px;
+        }
+
+        .case-card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .case-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .case-card h3 {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .case-card .meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .case-card .tag {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .tag-department {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .tag-pathogen {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        .tag-date {
+            background: #f5f5f5;
+            color: #666;
+        }
+
+        .case-card .summary {
+            font-size: 14px;
+            color: #666;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .case-detail {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: white;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .case-detail.active {
+            display: block;
+        }
+
+        .detail-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 15px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .detail-header .back-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+
+        .detail-header h2 {
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+
+        .detail-content {
+            padding: 20px 15px;
+        }
+
+        .detail-section {
+            margin-bottom: 25px;
+        }
+
+        .detail-section h3 {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .detail-section p {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.8;
+            margin-bottom: 10px;
+            white-space: pre-wrap;
+        }
+
+        .detail-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        .detail-table th,
+        .detail-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+
+        .detail-table th {
+            background-color: #f5f5f5;
+            font-weight: 600;
+        }
+
+        .detail-images {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .detail-images img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .detail-images img.fullscreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            z-index: 2000;
+            background: rgba(0,0,0,0.9);
+            border-radius: 0;
+        }
+
+        .import-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1500;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .import-modal.active {
+            display: flex;
+        }
+
+        .import-content {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .import-content h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .import-content textarea {
+            width: 100%;
+            height: 200px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: monospace;
+            margin-bottom: 15px;
+        }
+
+        .import-content .import-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .file-upload {
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .file-upload:hover {
+            background: #f0f4ff;
+        }
+
+        .file-upload input {
+            display: none;
+        }
+
+        .file-upload p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+        }
+
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 20px;
+            }
+
+            .filters {
+                flex-direction: column;
+            }
+
+            .filter-group {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📋 病例搜索系统</h1>
+        <p>快速搜索和浏览病例资料（支持大文件）</p>
+    </div>
+
+    <div class="container">
+        <div class="storage-info" id="storageInfo">
+            💡 使用 IndexedDB 存储，支持大文件数据（无大小限制）
+        </div>
+
+        <div class="search-section">
+            <input type="text" class="search-box" id="searchInput" placeholder="搜索病例标题、内容、科室或病原菌...">
+            
+            <div class="filters">
+                <div class="filter-group">
+                    <label>科室</label>
+                    <select id="departmentFilter">
+                        <option value="">全部科室</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>病原菌</label>
+                    <select id="pathogenFilter">
+                        <option value="">全部病原菌</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <button class="btn btn-primary" onclick="searchCases()">🔍 搜索</button>
+                <button class="btn btn-secondary" onclick="resetFilters()">🔄 重置</button>
+                <button class="btn btn-success" onclick="openImportModal()">📥 导入数据</button>
+                <button class="btn btn-danger" onclick="clearAllData()">🗑️ 清空数据</button>
+            </div>
+        </div>
+
+        <div class="results-info" id="resultsInfo">
+            共找到 <span id="totalCount">0</span> 个病例
+        </div>
+
+        <div class="case-list" id="caseList">
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                <h3>暂无病例数据</h3>
+                <p>请点击"导入数据"按钮添加病例资料</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="case-detail" id="caseDetail">
+        <div class="detail-header">
+            <button class="back-btn" onclick="closeDetail()">← 返回列表</button>
+            <h2 id="detailTitle">病例标题</h2>
+            <div class="meta" id="detailMeta"></div>
+        </div>
+        <div class="detail-content" id="detailContent"></div>
+    </div>
+
+    <div class="import-modal" id="importModal">
+        <div class="import-content">
+            <h2>📥 导入病例数据</h2>
+            
+            <div class="file-upload" onclick="document.getElementById('fileInput').click()">
+                <input type="file" id="fileInput" accept=".json" onchange="handleFileUpload(event)">
+                <p>📁 点击上传 JSON 文件</p>
+                <p style="font-size: 12px; color: #999; margin-top: 5px;">或者直接粘贴 JSON 数据</p>
+            </div>
+            
+            <textarea id="importData" placeholder='[
+  {
+    "id": 1,
+    "title": "病例标题",
+    "department": "科室名称",
+    "pathogen": "病原菌名称",
+    "date": "2024-01-01",
+    "content": "病例详细内容...",
+    "images": ["图片URL1", "图片URL2"]
+  }
+]'></textarea>
+            
+            <div class="import-buttons">
+                <button class="btn btn-secondary" onclick="closeImportModal()">取消</button>
+                <button class="btn btn-primary" onclick="loadSampleData()">加载示例数据</button>
+                <button class="btn btn-success" onclick="importData()">导入</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let cases = [];
+        let filteredCases = [];
+        let db;
+        const DB_NAME = 'MedicalCasesDB';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'cases';
+
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => {
+                    db = request.result;
+                    resolve(db);
+                };
+
+                request.onupgradeneeded = (event) => {
+                    const db = event.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        const objectStore = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                        objectStore.createIndex('department', 'department', { unique: false });
+                        objectStore.createIndex('pathogen', 'pathogen', { unique: false });
+                    }
+                };
+            });
+        }
+
+        async function saveCasesToDB(caseList) {
+            const transaction = db.transaction([STORE_NAME], 'readwrite');
+            const objectStore = transaction.objectStore(STORE_NAME);
+
+            for (const caseData of caseList) {
+                objectStore.put(caseData);
+            }
+
+            return new Promise((resolve, reject) => {
+                transaction.oncomplete = () => resolve();
+                transaction.onerror = () => reject(transaction.error);
+            });
+        }
+
+        async function loadCasesFromDB() {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([STORE_NAME], 'readonly');
+                const objectStore = transaction.objectStore(STORE_NAME);
+                const request = objectStore.getAll();
+
+                request.onsuccess = () => {
+                    cases = request.result || [];
+                    filteredCases = [...cases];
+                    updateFilters();
+                    renderCases();
+                    updateStorageInfo();
+                    resolve(cases);
+                };
+
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function clearDB() {
+            const transaction = db.transaction([STORE_NAME], 'readwrite');
+            const objectStore = transaction.objectStore(STORE_NAME);
+            const request = objectStore.clear();
+
+            return new Promise((resolve, reject) => {
+                transaction.oncomplete = () => {
+                    cases = [];
+                    filteredCases = [];
+                    updateFilters();
+                    renderCases();
+                    updateStorageInfo();
+                    resolve();
+                };
+                transaction.onerror = () => reject(transaction.error);
+            });
+        }
+
+        function updateStorageInfo() {
+            const info = document.getElementById('storageInfo');
+            if (navigator.storage && navigator.storage.estimate) {
+                navigator.storage.estimate().then(estimate => {
+                    const used = (estimate.usage / 1024 / 1024).toFixed(2);
+                    const quota = (estimate.quota / 1024 / 1024).toFixed(2);
+                    info.innerHTML = `💡 使用 IndexedDB 存储，已使用 ${used} MB / ${quota} MB，共 ${cases.length} 个病例`;
+                });
+            } else {
+                info.innerHTML = `💡 使用 IndexedDB 存储，共 ${cases.length} 个病例（无大小限制）`;
+            }
+        }
+
+        function updateFilters() {
+            const departments = [...new Set(cases.map(c => c.department).filter(Boolean))];
+            const pathogens = [...new Set(cases.map(c => c.pathogen).filter(Boolean))];
+
+            const deptSelect = document.getElementById('departmentFilter');
+            const pathSelect = document.getElementById('pathogenFilter');
+
+            deptSelect.innerHTML = '<option value="">全部科室</option>';
+            pathSelect.innerHTML = '<option value="">全部病原菌</option>';
+
+            departments.forEach(dept => {
+                deptSelect.innerHTML += `<option value="${dept}">${dept}</option>`;
+            });
+
+            pathogens.forEach(path => {
+                pathSelect.innerHTML += `<option value="${path}">${path}</option>`;
+            });
+        }
+
+        function searchCases() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const department = document.getElementById('departmentFilter').value;
+            const pathogen = document.getElementById('pathogenFilter').value;
+
+            filteredCases = cases.filter(c => {
+                const matchesSearch = !searchTerm || 
+                    c.title.toLowerCase().includes(searchTerm) ||
+                    c.content.toLowerCase().includes(searchTerm) ||
+                    (c.department && c.department.toLowerCase().includes(searchTerm)) ||
+                    (c.pathogen && c.pathogen.toLowerCase().includes(searchTerm));
+
+                const matchesDepartment = !department || c.department === department;
+                const matchesPathogen = !pathogen || c.pathogen === pathogen;
+
+                return matchesSearch && matchesDepartment && matchesPathogen;
+            });
+
+            renderCases();
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('departmentFilter').value = '';
+            document.getElementById('pathogenFilter').value = '';
+            filteredCases = [...cases];
+            renderCases();
+        }
+
+        function renderCases() {
+            const container = document.getElementById('caseList');
+            document.getElementById('totalCount').textContent = filteredCases.length;
+
+            if (filteredCases.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <h3>${cases.length === 0 ? '暂无病例数据' : '未找到匹配的病例'}</h3>
+                        <p>${cases.length === 0 ? '请点击"导入数据"按钮添加病例资料' : '请尝试调整搜索条件'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filteredCases.map(c => `
+                <div class="case-card" onclick="showDetail(${c.id})">
+                    <h3>${c.title}</h3>
+                    <div class="meta">
+                        ${c.department ? `<span class="tag tag-department">${c.department}</span>` : ''}
+                        ${c.pathogen ? `<span class="tag tag-pathogen">${c.pathogen}</span>` : ''}
+                        ${c.date ? `<span class="tag tag-date">${c.date}</span>` : ''}
+                    </div>
+                    <p class="summary">${c.content}</p>
+                </div>
+            `).join('');
+        }
+
+        function showDetail(id) {
+            const caseData = cases.find(c => c.id === id);
+            if (!caseData) return;
+
+            document.getElementById('detailTitle').textContent = caseData.title;
+            
+            let metaHtml = '';
+            if (caseData.department) metaHtml += `<span class="tag tag-department">${caseData.department}</span>`;
+            if (caseData.pathogen) metaHtml += `<span class="tag tag-pathogen">${caseData.pathogen}</span>`;
+            if (caseData.date) metaHtml += `<span class="tag tag-date">${caseData.date}</span>`;
+            document.getElementById('detailMeta').innerHTML = metaHtml;
+
+            let contentHtml = `
+                <div class="detail-section">
+                    <h3>📝 病例描述</h3>
+                    <p>${caseData.content}</p>
+                </div>
+            `;
+
+            if (caseData.tables && caseData.tables.length > 0) {
+                contentHtml += `
+                    <div class="detail-section">
+                        <h3>📊 数据表格</h3>
+                        ${caseData.tables.map(table => `
+                            <table class="detail-table">
+                                ${table}
+                            </table>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            if (caseData.images && caseData.images.length > 0) {
+                contentHtml += `
+                    <div class="detail-section">
+                        <h3>🖼️ 相关图片</h3>
+                        <div class="detail-images">
+                            ${caseData.images.map(img => `<img src="${img}" onclick="toggleFullscreen(this)">`).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            document.getElementById('detailContent').innerHTML = contentHtml;
+            document.getElementById('caseDetail').classList.add('active');
+        }
+
+        function closeDetail() {
+            document.getElementById('caseDetail').classList.remove('active');
+        }
+
+        function toggleFullscreen(img) {
+            img.classList.toggle('fullscreen');
+        }
+
+        function openImportModal() {
+            document.getElementById('importModal').classList.add('active');
+        }
+
+        function closeImportModal() {
+            document.getElementById('importModal').classList.remove('active');
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('importData').value = e.target.result;
+            };
+            reader.readAsText(file);
+        }
+
+        function loadSampleData() {
+            const sampleData = [
+                {
+                    id: 1,
+                    title: "肺炎克雷伯菌感染病例",
+                    department: "呼吸内科",
+                    pathogen: "肺炎克雷伯菌",
+                    date: "2024-01-15",
+                    content: "患者男性，65岁，因发热、咳嗽、咳痰3天入院。体温38.5℃，白细胞计数12.5×10^9/L，中性粒细胞85%。胸部CT显示右下肺片状阴影。痰培养检出肺炎克雷伯菌，对头孢哌酮/舒巴坦敏感。给予抗感染治疗7天后症状明显好转。",
+                    images: [],
+                    tables: []
+                },
+                {
+                    id: 2,
+                    title: "金黄色葡萄球菌败血症",
+                    department: "感染科",
+                    pathogen: "金黄色葡萄球菌",
+                    date: "2024-01-20",
+                    content: "患者女性，45岁，糖尿病史10年。因高热、寒战2天入院。体温39.2℃，血压90/60mmHg。血培养检出金黄色葡萄球菌，MRSA阳性。给予万古霉素联合利福平治疗，14天后体温正常，血培养转阴。",
+                    images: [],
+                    tables: []
+                }
+            ];
+
+            document.getElementById('importData').value = JSON.stringify(sampleData, null, 2);
+        }
+
+        async function importData() {
+            try {
+                const data = JSON.parse(document.getElementById('importData').value);
+                if (!Array.isArray(data)) {
+                    throw new Error('数据格式错误：必须是数组');
+                }
+
+                const validatedData = data.map((item, index) => ({
+                    id: item.id || Date.now() + index,
+                    title: item.title || `病例 ${index + 1}`,
+                    department: item.department || '',
+                    pathogen: item.pathogen || '',
+                    date: item.date || '',
+                    content: item.content || '',
+                    images: Array.isArray(item.images) ? item.images : [],
+                    tables: Array.isArray(item.tables) ? item.tables : []
+                }));
+
+                await saveCasesToDB(validatedData);
+                await loadCasesFromDB();
+                closeImportModal();
+
+                alert(`成功导入 ${validatedData.length} 个病例！`);
+            } catch (error) {
+                alert('导入失败：' + error.message);
+            }
+        }
+
+        async function clearAllData() {
+            if (confirm('确定要清空所有病例数据吗？此操作不可恢复！')) {
+                try {
+                    await clearDB();
+                    alert('数据已清空');
+                } catch (error) {
+                    alert('清空失败：' + error.message);
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                await initDB();
+                await loadCasesFromDB();
+
+                document.getElementById('searchInput').addEventListener('input', searchCases);
+                document.getElementById('departmentFilter').addEventListener('change', searchCases);
+                document.getElementById('pathogenFilter').addEventListener('change', searchCases);
+            } catch (error) {
+                console.error('初始化失败:', error);
+                alert('初始化数据库失败：' + error.message);
+            }
+        });
+    </script>
+</body>
+</html>
